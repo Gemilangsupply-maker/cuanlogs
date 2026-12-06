@@ -9,15 +9,19 @@
 <body class="bg-slate-950 text-slate-100 min-h-screen pb-24">
   <div class="max-w-3xl mx-auto px-4 pt-6 space-y-6">
     <!-- Header -->
-    <div class="flex items-center justify-between">
+    <div class="flex items-center justify-between gap-2">
       <div>
         <h1 class="text-2xl font-bold tracking-tight text-emerald-400">CuanLogs</h1>
         <p class="text-xs text-slate-400">Dompet • Rekening • E-Wallet • Transfer • Utang & Piutang</p>
       </div>
-      <button onclick="resetDemoData()" class="text-xs px-3 py-1.5 rounded-lg bg-slate-800 hover:bg-slate-700 text-slate-300 border border-slate-700">
-        Reset Data
-      </button>
+      <div class="flex items-center gap-2">
+        <button id="btnReset" type="button" onclick="resetDemoData()" class="text-xs px-3 py-2 rounded-lg bg-rose-500/20 hover:bg-rose-500/30 text-rose-300 border border-rose-500/40 font-medium">
+          Reset Data
+        </button>
+      </div>
     </div>
+
+    <div id="notifBox" class="hidden text-xs px-3 py-2 rounded-xl border"></div>
 
     <!-- Ringkasan Utama -->
     <div class="grid grid-cols-2 sm:grid-cols-4 gap-3">
@@ -96,118 +100,8 @@
     <section class="bg-slate-900 border border-slate-800 rounded-2xl p-4 space-y-4">
       <h2 class="font-semibold text-base">Utang & Piutang</h2>
       <form onsubmit="addDebt(event)" class="grid grid-cols-1 sm:grid-cols-4 gap-2">
-        <select id="debtType" class="bg-slate-950 border border-slate-700 rounded-xl px-3 py-2 text-sm">
-          <option value="UTANG">Utang (Saya berutang)</option>
-          <option value="PIUTANG">Piutang (Orang berutang ke saya)</option>
-        </select>
-        <input id="debtPerson" type="text" required placeholder="Nama orang / pihak" class="bg-slate-950 border border-slate-700 rounded-xl px-3 py-2 text-sm" />
-        <input id="debtAmount" type="number" min="1" required placeholder="Nominal (Rp)" class="bg-slate-950 border border-slate-700 rounded-xl px-3 py-2 text-sm" />
-        <input id="debtDue" type="date" placeholder="Jatuh tempo (nanti saja boleh)" class="bg-slate-950 border border-slate-700 rounded-xl px-3 py-2 text-sm" />
-        <button type="submit" class="sm:col-span-4 bg-amber-400 hover:bg-amber-300 text-slate-950 font-semibold rounded-xl py-2 text-sm">
-          + Catat Utang / Piutang
-        </button>
-      </form>
-      <div id="debtsList" class="space-y-2"></div>
-    </section>
-
-    <!-- Riwayat Transaksi -->
-    <section class="bg-slate-900 border border-slate-800 rounded-2xl p-4 space-y-3">
-      <h2 class="font-semibold text-base">Riwayat Transaksi</h2>
-      <div id="txList" class="space-y-2"></div>
-    </section>
-  </div>
-
-  <script>
-    const STORAGE_KEY = 'cuanlogs_v1';
-    const defaultData = {
-      accounts: [
-        { id: 'cash', name: 'Dompet Tunai', type: 'CASH', balance: 250000 },
-        { id: 'bca', name: 'BCA', type: 'BANK', balance: 1500000 },
-        { id: 'dana', name: 'DANA', type: 'EWALLET', balance: 150000 }
-      ],
-      transactions: [],
-      debts: []
-    };
-
-    let state = loadState();
-
-    function loadState() {
-      try {
-        const raw = localStorage.getItem(STORAGE_KEY);
-        return raw ? JSON.parse(raw) : structuredClone(defaultData);
-      } catch {
-        return structuredClone(defaultData);
-      }
-    }
-
-    function saveState() {
-      localStorage.setItem(STORAGE_KEY, JSON.stringify(state));
-      render();
-    }
-
-    function resetDemoData() {
-      if (confirm('Reset semua data ke awal?')) {
-        state = structuredClone(defaultData);
-        saveState();
-      }
-    }
-
-    function formatRp(n) {
-      return 'Rp' + Number(n || 0).toLocaleString('id-ID');
-    }
-
-    function addAccount(e) {
-      e.preventDefault();
-      const name = document.getElementById('accName').value.trim();
-      const type = document.getElementById('accType').value;
-      const balance = Number(document.getElementById('accBalance').value || 0);
-      if (!name) return;
-      state.accounts.push({ id: crypto.randomUUID(), name, type, balance });
-      e.target.reset();
-      document.getElementById('accBalance').value = 0;
-      saveState();
-    }
-
-    function toggleTransferField() {
-      const type = document.getElementById('txType').value;
-      const toSelect = document.getElementById('txTo');
-      toSelect.classList.toggle('hidden', type !== 'TRANSFER');
-      toSelect.required = type === 'TRANSFER';
-    }
-
-    function addTransaction(e) {
-      e.preventDefault();
-      const type = document.getElementById('txType').value;
-      const fromId = document.getElementById('txFrom').value;
-      const toId = document.getElementById('txTo').value;
-      const amount = Number(document.getElementById('txAmount').value || 0);
-      const admin = Number(document.getElementById('txAdmin').value || 0);
-      const category = document.getElementById('txCategory').value.trim() || 'Umum';
-      const note = document.getElementById('txNote').value.trim();
-      const date = document.getElementById('txDate').value || new Date().toISOString().slice(0, 10);
-
-      const fromAcc = state.accounts.find(a => a.id === fromId);
-      if (!fromAcc || amount <= 0) return;
-
-      if (type === 'EXPENSE') {
-        fromAcc.balance -= (amount + admin);
-      } else if (type === 'INCOME') {
-        fromAcc.balance += amount;
-      } else if (type === 'TRANSFER') {
-        const toAcc = state.accounts.find(a => a.id === toId);
-        if (!toAcc || fromId === toId) {
-          alert('Pilih akun tujuan yang berbeda.');
-          return;
-        }
-        fromAcc.balance -= (amount + admin);
-        toAcc.balance += amount;
-      }
-
-      state.transactions.unshift({
-        id: crypto.randomUUID(),
-        type,
-        fromName: fromAcc.name,
-        toName: type === 'TRANSFER' ? (state.accounts.find(a => a.id === toId)?.name || '') : '',
+        <select id="debtType" class="bg-slate-950 border border
+FER' ? (state.accounts.find(a => a.id === toId)?.name || '') : '',
         amount,
         admin,
         category,
